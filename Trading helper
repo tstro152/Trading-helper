@@ -1,0 +1,50 @@
+import requests
+import pandas as pd
+import ta
+from datetime import datetime, timedelta
+import time
+
+symbols = risk = fifteen
+
+def get_data(sym):
+    end = int(time.time())
+    start = end - int(timedelta(days=1).total_seconds())
+    url = f"https://scanner.tradingview.com/crypto/history?symbol={sym}&resolution=5&from={start}&to={end}"
+    r = requests.get(url).json()
+    df = pd.DataFrame(r , columns= , index=pd.to_datetime(r , unit='s'))
+    df = r df = r df = r['c']
+    df = r df = ta.trend.EMAIndicator(df.close, 9).ema_indicator()
+    df = ta.trend.EMAIndicator(df.close, 21).ema_indicator()
+    df = ta.momentum.RSIIndicator(df.close, 14).rsi()
+    df = df.volume.rolling(20).mean()
+    return df
+
+def signal(df, sym):
+    if len(df) < 2: return
+    cur, prev = df.iloc[-1], df.iloc[-2]
+    if prev.ema9 <= prev.ema21 and cur.ema9 > cur.ema21 and \
+       cur.rsi < seventy and cur.volume > cur.avg_vol * one_point_three:
+        entry = cur.close
+        sl = entry * zero_point_nine_eight_five
+        tp = entry + (entry - sl) * two
+        size = risk / (entry - sl)
+        print(f"🚀 LONG {sym} | Entry: {entry:,.3f} | SL: {sl:,.3f} | TP: {tp:,.3f} | Size: {size:.6f}")
+    if prev.ema9 >= prev.ema21 and cur.ema9 < cur.ema21 and \
+       cur.rsi > thirty and cur.volume > cur.avg_vol * one_point_three:
+        entry = cur.close
+        sl = entry * one_point_zero_one_five
+        tp = entry - (sl - entry) * two
+        size = risk / (sl - entry)
+        print(f"🔥 SHORT {sym} | Entry: {entry:,.3f} | SL: {sl:,.3f} | TP: {tp:,.3f} | Size: {size:.6f}")
+
+print("5-min TradingView Scanner started.")
+while True:
+    try:
+        for sym in symbols:
+            df = get_data(sym)
+            signal(df, sym)
+        print("-" * 40, f"Scan done at {datetime.now().strftime('%I:%M %p')}")
+        time.sleep(270)
+    except Exception as e:
+        print("Error:", e)
+        time.sleep(60)
